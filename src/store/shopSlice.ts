@@ -13,8 +13,8 @@ type ShopState = { coins: number; owned: Product[] };
 
 const initialState: ShopState = { coins: 100, owned: [] };
 
-// Harga FakeStoreAPI (dolar) dibulatkan jadi coin. Kalau mau diubah, cukup edit di sini.
-export const toCoins = (price: number) => Math.round(price);
+// Harga FakeStoreAPI (dolar) diubah jadi coin: setengahnya, minimal 5 coin.
+export const toCoins = (price: number) => Math.max(5, Math.round(price / 2));
 
 const shopSlice = createSlice({
   name: "shop",
