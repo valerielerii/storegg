@@ -3,10 +3,51 @@ import { ArrowLeft, Coins, Sparkles } from "lucide-react-native";
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import Svg, { Circle, Path } from "react-native-svg";
 import { useAppDispatch, useAppSelector } from "../store/hooks";
 import { addCoins } from "../store/shopSlice";
 
 const PRIZES = [10, 25, 50];
+const SHELL = "#1e293b";
+
+function Egg() {
+  return (
+    <Svg width={150} height={192} viewBox="0 0 140 180">
+      <Path
+        d="M70 4 C 112 4 136 76 136 114 C 136 154 108 176 70 176 C 32 176 4 154 4 114 C 4 76 28 4 70 4 Z"
+        fill={SHELL}
+      />
+      <Circle cx="62" cy="62" r="22" fill="#fff" opacity={0.12} />
+      <Circle cx="44" cy="104" r="12" fill="#fff" opacity={0.1} />
+      <Circle cx="78" cy="112" r="28" fill="#fff" opacity={0.1} />
+      <Circle cx="104" cy="96" r="16" fill="#fff" opacity={0.12} />
+    </Svg>
+  );
+}
+
+function ShellTop() {
+  return (
+    <Svg width={150} height={107} viewBox="0 0 140 100">
+      <Path
+        d="M4 96 C 6 60 28 2 70 2 C 112 2 134 60 136 96 L 116 82 L 98 96 L 78 80 L 58 96 L 40 82 L 22 96 Z"
+        fill={SHELL}
+      />
+      <Circle cx="62" cy="48" r="20" fill="#fff" opacity={0.12} />
+    </Svg>
+  );
+}
+
+function ShellBottom() {
+  return (
+    <Svg width={150} height={96} viewBox="0 0 140 90">
+      <Path
+        d="M4 0 L 22 14 L 40 0 L 58 14 L 78 0 L 98 14 L 116 0 L 136 0 C 136 56 108 88 70 88 C 32 88 4 56 4 0 Z"
+        fill={SHELL}
+      />
+      <Circle cx="80" cy="44" r="22" fill="#fff" opacity={0.1} />
+    </Svg>
+  );
+}
 
 export default function Minigame() {
   const router = useRouter();
@@ -45,16 +86,16 @@ export default function Minigame() {
 
         <Pressable style={styles.eggArea} onPress={onTapEgg}>
           {prize === null ? (
-            <View style={styles.egg} />
+            <Egg />
           ) : (
             <View style={styles.cracked}>
-              <View style={styles.shellTop} />
+              <ShellTop />
               <View style={styles.prizePill}>
                 <Sparkles size={16} color="#1e293b" />
                 <Text style={styles.prizeText}>+{prize} coins!</Text>
                 <Sparkles size={16} color="#1e293b" />
               </View>
-              <View style={styles.shellBottom} />
+              <ShellBottom />
             </View>
           )}
         </Pressable>
@@ -110,30 +151,12 @@ const styles = StyleSheet.create({
   heading: { fontSize: 18, fontWeight: "700", color: "#1e293b" },
   sub: { color: "#475569" },
   eggArea: {
-    height: 240,
+    height: 260,
     justifyContent: "center",
     alignItems: "center",
-    marginVertical: 12,
-  },
-  egg: {
-    width: 140,
-    height: 180,
-    backgroundColor: "#1e293b",
-    borderTopLeftRadius: 70,
-    borderTopRightRadius: 70,
-    borderBottomLeftRadius: 90,
-    borderBottomRightRadius: 90,
+    marginVertical: 8,
   },
   cracked: { alignItems: "center" },
-  shellTop: {
-    width: 110,
-    height: 60,
-    backgroundColor: "#1e293b",
-    borderTopLeftRadius: 55,
-    borderTopRightRadius: 55,
-    transform: [{ rotate: "-14deg" }, { translateX: 18 }],
-    marginBottom: -8,
-  },
   prizePill: {
     flexDirection: "row",
     alignItems: "center",
@@ -142,17 +165,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 22,
     paddingVertical: 14,
     borderRadius: 30,
+    marginVertical: -22,
     zIndex: 2,
   },
   prizeText: { fontWeight: "700", color: "#1e293b", fontSize: 16 },
-  shellBottom: {
-    width: 130,
-    height: 60,
-    backgroundColor: "#1e293b",
-    borderBottomLeftRadius: 65,
-    borderBottomRightRadius: 65,
-    marginTop: -8,
-  },
   hint: { color: "#475569" },
   rewardsBox: {
     width: "100%",
