@@ -1,11 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
-import { useRouter } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
 import { Coins, LayoutGrid, List, Package, Search } from "lucide-react-native";
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import {
   ActivityIndicator,
+  BackHandler,
   FlatList,
   Image,
+  Modal,
   Pressable,
   StyleSheet,
   Text,
@@ -16,12 +18,27 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { fetchProducts } from "../store/api";
 import { useAppSelector } from "../store/hooks";
 import { toCoins, type Product } from "../store/shopSlice";
+import { useColors, type Colors } from "../theme";
 
 export default function Home() {
   const router = useRouter();
+  const colors = useColors();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
   const coins = useAppSelector((s) => s.shop.coins);
   const [query, setQuery] = useState("");
   const [isGrid, setIsGrid] = useState(true);
+  const [showExit, setShowExit] = useState(false);
+
+  // Tombol back HP di Home -> tampilkan modal konfirmasi keluar
+  useFocusEffect(
+    useCallback(() => {
+      const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+        setShowExit(true);
+        return true;
+      });
+      return () => sub.remove();
+    }, []),
+  );
 
   const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ["products"],
@@ -54,7 +71,7 @@ export default function Home() {
           {item.title}
         </Text>
         <View style={styles.priceRow}>
-          <Coins size={14} color="#475569" />
+          <Coins size={14} color={colors.textMuted} />
           <Text style={styles.price}>{toCoins(item.price)}</Text>
         </View>
       </Pressable>
@@ -73,7 +90,7 @@ export default function Home() {
           </Text>
           <Text style={styles.category}>{item.category}</Text>
           <View style={styles.priceRow}>
-            <Coins size={14} color="#475569" />
+            <Coins size={14} color={colors.textMuted} />
             <Text style={styles.price}>{toCoins(item.price)}</Text>
           </View>
         </View>
@@ -88,16 +105,17 @@ export default function Home() {
           style={styles.coinBtn}
           onPress={() => router.push("/minigame")}
         >
-          <Coins size={16} color="#fff" />
+          <Coins size={16} color={colors.onPrimary} />
           <Text style={styles.coinText}>{coins}</Text>
         </Pressable>
       </View>
 
       <View style={styles.searchBox}>
-        <Search size={16} color="#94a3b8" />
+        <Search size={16} color={colors.placeholder} />
         <TextInput
           style={styles.searchInput}
           placeholder="Search products..."
+          placeholderTextColor={colors.placeholder}
           value={query}
           onChangeText={setQuery}
         />
@@ -108,7 +126,7 @@ export default function Home() {
           style={styles.myBtn}
           onPress={() => router.push("/my-products")}
         >
-          <Package size={16} color="#fff" />
+          <Package size={16} color={colors.onPrimary} />
           <Text style={styles.myBtnText}>My Products</Text>
         </Pressable>
         <View style={styles.toggleRow}>
@@ -116,25 +134,33 @@ export default function Home() {
             style={[styles.toggle, isGrid && styles.toggleActive]}
             onPress={() => setIsGrid(true)}
           >
-            <LayoutGrid size={18} color={isGrid ? "#fff" : "#475569"} />
+            <LayoutGrid
+              size={18}
+              color={isGrid ? colors.onPrimary : colors.textMuted}
+            />
           </Pressable>
           <Pressable
             style={[styles.toggle, !isGrid && styles.toggleActive]}
             onPress={() => setIsGrid(false)}
           >
-            <List size={18} color={!isGrid ? "#fff" : "#475569"} />
+            <List
+              size={18}
+              color={!isGrid ? colors.onPrimary : colors.textMuted}
+            />
           </Pressable>
         </View>
       </View>
 
       {isLoading ? (
-        <ActivityIndicator style={{ marginTop: 40 }} size="large" />
+        <ActivityIndicator
+          style={{ marginTop: 40 }}
+          size="large"
+          color={colors.text}
+        />
       ) : isError ? (
         <View style={styles.center}>
-          <Text>Gagal memuat produk.</Text>
-          <Text style={{ color: "#64748b", fontSize: 12 }}>
-            {String(error)}
-          </Text>
+          <Text style={styles.msg}>Gagal memuat produk.</Text>
+          <Text style={styles.errText}>{String(error)}</Text>
           <Pressable onPress={() => refetch()}>
             <Text style={styles.retry}>Coba lagi</Text>
           </Pressable>
@@ -149,101 +175,181 @@ export default function Home() {
           contentContainerStyle={{ padding: 16, gap: 12 }}
           renderItem={renderItem}
           ListEmptyComponent={
-            <Text style={styles.center}>Produk tidak ditemukan.</Text>
+            <Text style={[styles.center, styles.msg]}>
+              Produk tidak ditemukan.
+            </Text>
           }
         />
       )}
+
+      <Modal
+        visible={showExit}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setShowExit(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalCard}>
+            <Text style={styles.modalTitle}>Close Storegg?</Text>
+            <Text style={styles.modalText}>
+              Are you sure you want to close Storegg?
+            </Text>
+            <View style={styles.modalActions}>
+              <Pressable
+                style={[styles.modalBtn, styles.modalCancel]}
+                onPress={() => setShowExit(false)}
+              >
+                <Text style={styles.modalCancelText}>Cancel</Text>
+              </Pressable>
+              <Pressable
+                style={styles.modalBtn}
+                onPress={() => BackHandler.exitApp()}
+              >
+                <Text style={styles.modalBtnText}>Close</Text>
+              </Pressable>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
 
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: "#f8fafc" },
-  header: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    paddingHorizontal: 16,
-    paddingTop: 8,
-  },
-  brand: { fontSize: 18, fontWeight: "700", color: "#1e293b" },
-  coinBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    backgroundColor: "#1e293b",
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 20,
-  },
-  coinText: { color: "#fff", fontWeight: "600" },
-  searchBox: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    margin: 16,
-    marginBottom: 8,
-    backgroundColor: "#eef2f6",
-    borderRadius: 10,
-    paddingHorizontal: 12,
-  },
-  searchInput: { flex: 1, paddingVertical: 10 },
-  toolbar: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    paddingHorizontal: 16,
-    paddingBottom: 8,
-  },
-  myBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    backgroundColor: "#1e293b",
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 8,
-  },
-  myBtnText: { color: "#fff", fontWeight: "600" },
-  toggleRow: { flexDirection: "row", gap: 6 },
-  toggle: { padding: 8, borderRadius: 8, backgroundColor: "#e2e8f0" },
-  toggleActive: { backgroundColor: "#1e293b" },
-  gridCard: {
-    flex: 1,
-    backgroundColor: "#fff",
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: "#e2e8f0",
-    overflow: "hidden",
-    paddingBottom: 10,
-  },
-  gridImgBox: { height: 130, backgroundColor: "#fff", padding: 8 },
-  listCard: {
-    flexDirection: "row",
-    gap: 12,
-    backgroundColor: "#fff",
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: "#e2e8f0",
-    padding: 10,
-    alignItems: "center",
-  },
-  listImgBox: { width: 80, height: 80 },
-  img: { width: "100%", height: "100%" },
-  title: {
-    fontWeight: "600",
-    color: "#1e293b",
-    paddingHorizontal: 10,
-    paddingTop: 6,
-  },
-  category: { color: "#64748b", fontSize: 12, textTransform: "capitalize" },
-  priceRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    paddingHorizontal: 10,
-  },
-  price: { color: "#475569", fontWeight: "600" },
-  center: { textAlign: "center", alignItems: "center", marginTop: 40, gap: 8 },
-  retry: { color: "#2563eb", fontWeight: "600" },
-});
+const makeStyles = (c: Colors) =>
+  StyleSheet.create({
+    screen: { flex: 1, backgroundColor: c.bg },
+    header: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "center",
+      paddingHorizontal: 16,
+      paddingTop: 8,
+    },
+    brand: { fontSize: 18, fontWeight: "700", color: c.text },
+    coinBtn: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 6,
+      backgroundColor: c.primary,
+      paddingHorizontal: 14,
+      paddingVertical: 8,
+      borderRadius: 20,
+    },
+    coinText: { color: c.onPrimary, fontWeight: "600" },
+    searchBox: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 8,
+      margin: 16,
+      marginBottom: 8,
+      backgroundColor: c.surfaceAlt,
+      borderRadius: 10,
+      paddingHorizontal: 12,
+    },
+    searchInput: { flex: 1, paddingVertical: 10, color: c.text },
+    toolbar: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "center",
+      paddingHorizontal: 16,
+      paddingBottom: 8,
+    },
+    myBtn: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 6,
+      backgroundColor: c.primary,
+      paddingHorizontal: 12,
+      paddingVertical: 8,
+      borderRadius: 8,
+    },
+    myBtnText: { color: c.onPrimary, fontWeight: "600" },
+    toggleRow: { flexDirection: "row", gap: 6 },
+    toggle: { padding: 8, borderRadius: 8, backgroundColor: c.chip },
+    toggleActive: { backgroundColor: c.primary },
+    gridCard: {
+      flex: 1,
+      backgroundColor: c.surface,
+      borderRadius: 12,
+      borderWidth: 1,
+      borderColor: c.border,
+      overflow: "hidden",
+      paddingBottom: 10,
+    },
+    gridImgBox: { height: 130, backgroundColor: c.imageBg, padding: 8 },
+    listCard: {
+      flexDirection: "row",
+      gap: 12,
+      backgroundColor: c.surface,
+      borderRadius: 12,
+      borderWidth: 1,
+      borderColor: c.border,
+      padding: 10,
+      alignItems: "center",
+    },
+    listImgBox: {
+      width: 80,
+      height: 80,
+      backgroundColor: c.imageBg,
+      borderRadius: 8,
+      padding: 4,
+    },
+    img: { width: "100%", height: "100%" },
+    title: {
+      fontWeight: "600",
+      color: c.text,
+      paddingHorizontal: 10,
+      paddingTop: 6,
+    },
+    category: {
+      color: c.textSubtle,
+      fontSize: 12,
+      textTransform: "capitalize",
+    },
+    priceRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 4,
+      paddingHorizontal: 10,
+    },
+    price: { color: c.textMuted, fontWeight: "600" },
+    center: {
+      textAlign: "center",
+      alignItems: "center",
+      marginTop: 40,
+      gap: 8,
+    },
+    msg: { color: c.text },
+    errText: { color: c.textSubtle, fontSize: 12 },
+    retry: { color: c.link, fontWeight: "600" },
+    modalOverlay: {
+      flex: 1,
+      backgroundColor: c.overlay,
+      justifyContent: "center",
+      alignItems: "center",
+      padding: 24,
+    },
+    modalCard: {
+      width: "100%",
+      maxWidth: 360,
+      backgroundColor: c.surface,
+      borderRadius: 16,
+      padding: 20,
+      gap: 10,
+      borderWidth: 1,
+      borderColor: c.border,
+    },
+    modalTitle: { fontSize: 18, fontWeight: "700", color: c.text },
+    modalText: { color: c.textMuted },
+    modalActions: { flexDirection: "row", gap: 10, marginTop: 10 },
+    modalBtn: {
+      flex: 1,
+      backgroundColor: c.primary,
+      borderRadius: 10,
+      paddingVertical: 12,
+      alignItems: "center",
+    },
+    modalBtnText: { color: c.onPrimary, fontWeight: "600" },
+    modalCancel: { backgroundColor: c.chip },
+    modalCancelText: { color: c.text, fontWeight: "600" },
+  });
