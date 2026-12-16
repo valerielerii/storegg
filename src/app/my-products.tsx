@@ -1,5 +1,6 @@
 import { useRouter } from "expo-router";
 import { ArrowLeft, Check, Coins } from "lucide-react-native";
+import { useMemo } from "react";
 import {
   FlatList,
   Image,
@@ -11,9 +12,12 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useAppSelector } from "../store/hooks";
 import { toCoins } from "../store/shopSlice";
+import { useColors, type Colors } from "../theme";
 
 export default function MyProducts() {
   const router = useRouter();
+  const colors = useColors();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
   const owned = useAppSelector((s) => s.shop.owned);
   const totalValue = owned.reduce((sum, p) => sum + toCoins(p.price), 0);
 
@@ -21,7 +25,7 @@ export default function MyProducts() {
     <SafeAreaView style={styles.screen}>
       <View style={styles.header}>
         <Pressable onPress={() => router.back()} hitSlop={12}>
-          <ArrowLeft size={22} color="#1e293b" />
+          <ArrowLeft size={22} color={colors.text} />
         </Pressable>
         <Text style={styles.headerTitle}>My Products</Text>
       </View>
@@ -34,7 +38,7 @@ export default function MyProducts() {
         <View style={styles.row}>
           <Text style={styles.label}>Total Value:</Text>
           <View style={styles.coinRow}>
-            <Coins size={14} color="#475569" />
+            <Coins size={14} color={colors.textMuted} />
             <Text style={styles.value}>{totalValue} coins</Text>
           </View>
         </View>
@@ -70,11 +74,11 @@ export default function MyProducts() {
               {item.title}
             </Text>
             <View style={[styles.coinRow, { paddingHorizontal: 10 }]}>
-              <Coins size={14} color="#475569" />
+              <Coins size={14} color={colors.textMuted} />
               <Text style={styles.value}>{toCoins(item.price)}</Text>
             </View>
             <View style={[styles.coinRow, { paddingHorizontal: 10 }]}>
-              <Check size={12} color="#475569" />
+              <Check size={12} color={colors.textMuted} />
               <Text style={styles.owned}>Owned</Text>
             </View>
           </Pressable>
@@ -84,50 +88,51 @@ export default function MyProducts() {
   );
 }
 
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: "#f8fafc" },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 14,
-    padding: 16,
-    backgroundColor: "#fff",
-  },
-  headerTitle: { fontSize: 16, fontWeight: "600", color: "#1e293b" },
-  summary: {
-    margin: 16,
-    marginBottom: 0,
-    backgroundColor: "#eef2f6",
-    borderRadius: 10,
-    padding: 14,
-    gap: 6,
-  },
-  row: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-  },
-  label: { color: "#475569" },
-  value: { fontWeight: "600", color: "#1e293b" },
-  coinRow: { flexDirection: "row", alignItems: "center", gap: 4 },
-  card: {
-    flex: 1,
-    backgroundColor: "#fff",
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: "#e2e8f0",
-    overflow: "hidden",
-    paddingBottom: 10,
-    gap: 2,
-  },
-  imgBox: { height: 120, padding: 8 },
-  img: { width: "100%", height: "100%" },
-  name: {
-    fontWeight: "600",
-    color: "#1e293b",
-    paddingHorizontal: 10,
-    paddingTop: 6,
-  },
-  owned: { color: "#475569", fontSize: 12 },
-  empty: { textAlign: "center", marginTop: 40, color: "#64748b" },
-});
+const makeStyles = (c: Colors) =>
+  StyleSheet.create({
+    screen: { flex: 1, backgroundColor: c.bg },
+    header: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 14,
+      padding: 16,
+      backgroundColor: c.surface,
+    },
+    headerTitle: { fontSize: 16, fontWeight: "600", color: c.text },
+    summary: {
+      margin: 16,
+      marginBottom: 0,
+      backgroundColor: c.surfaceAlt,
+      borderRadius: 10,
+      padding: 14,
+      gap: 6,
+    },
+    row: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "center",
+    },
+    label: { color: c.textMuted },
+    value: { fontWeight: "600", color: c.text },
+    coinRow: { flexDirection: "row", alignItems: "center", gap: 4 },
+    card: {
+      flex: 1,
+      backgroundColor: c.surface,
+      borderRadius: 12,
+      borderWidth: 1,
+      borderColor: c.border,
+      overflow: "hidden",
+      paddingBottom: 10,
+      gap: 2,
+    },
+    imgBox: { height: 120, padding: 8, backgroundColor: c.imageBg },
+    img: { width: "100%", height: "100%" },
+    name: {
+      fontWeight: "600",
+      color: c.text,
+      paddingHorizontal: 10,
+      paddingTop: 6,
+    },
+    owned: { color: c.textMuted, fontSize: 12 },
+    empty: { textAlign: "center", marginTop: 40, color: c.textSubtle },
+  });
